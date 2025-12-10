@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Task Automation Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #050816;
+      --bg-soft: #0b1020;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.15);
+      --accent-2: #38bdf8;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --danger: #f97373;
+      --border: #1f2933;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #0b1120 0, #020617 45%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 1280px;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 16px;
+      background: linear-gradient(
+          135deg,
+          rgba(34, 197, 94, 0.08),
+          rgba(56, 189, 248, 0.02)
+        ),
+        rgba(15, 23, 42, 0.96);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      backdrop-filter: blur(18px);
+    }
+
+    @media (max-width: 900px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+    }
+
+    /* SIDEBAR */
+
+    .sidebar {
+      background: linear-gradient(180deg, #020617, #020617);
+      border-radius: 20px;
+      padding: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .sidebar::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: radial-gradient(
+        circle at top,
+        rgba(34, 197, 94, 0.16),
+        transparent 55%
+      );
+      opacity: 0.8;
+      z-index: -1;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 30% 0, #22c55e 0, #16a34a 50%, #052e16 100%);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.7);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .brand-meta span:first-child {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-meta span:last-child {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .nav-section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin-top: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-item {
+      border-radius: 999px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--muted);
+      transition: 0.18s ease;
+    }
+
+    .nav-item span.icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      font-size: 13px;
+    }
+
+    .nav-item.active {
+      background: linear-gradient(
+        135deg,
+        rgba(34, 197, 94, 0.18),
+        rgba(56, 189, 248, 0.14)
+      );
+      color: var(--text);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      box-shadow: 0 0 20px rgba(34, 197, 94, 0.3);
+    }
+
+    .nav-item:not(.active):hover {
+      background: rgba(15, 23, 42, 0.85);
+      color: #e2e8f0;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      border-radius: 16px;
+      background: radial-gradient(circle at 0 0, #22c55e1a, #020617 55%);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sidebar-footer strong {
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      color: var(--accent);
+      font-size: 11px;
+      width: fit-content;
+    }
+
+    /* MAIN */
+
+    .main {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 16px;
+    }
+
+    .main-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .main-title-block h1 {
+      font-size: 22px;
+      letter-spacing: 0.02em;
+    }
+
+    .main-title-block p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .main-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      border-color: rgba(34, 197, 94, 0.7);
+      box-shadow: 0 12px 25px rgba(22, 163, 74, 0.65);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .btn-small {
+      padding: 4px 10px;
+      font-size: 11px;
+    }
+
+    @media (max-width: 600px) {
+      .main-header {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .main-actions {
+        width: 100%;
+      }
+      .main-actions .btn-primary {
+        flex: 1;
+        justify-content: center;
+      }
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .stats-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .stats-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      border-radius: 18px;
+      padding: 12px 14px;
+      background: radial-gradient(circle at top left, #0f172a, #020617);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+    }
+
+    .stat-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .stat-main strong {
+      font-size: 20px;
+    }
+
+    .trend-pill {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .trend-pill.negative {
+      background: rgba(127, 29, 29, 0.25);
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.7);
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* GRID: charts + tasks + calendar */
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      border-radius: 18px;
+      padding: 14px;
+      background: radial-gradient(circle at top left, #020617, #020617);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 260px;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e5e7eb;
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chip {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.9);
+    }
+
+    canvas {
+      width: 100% !important;
+      height: 230px !important;
+    }
+
+    /* TASK TABLE */
+
+    .table-wrapper {
+      flex: 1;
+      overflow: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(15, 23, 42, 0.9);
+      background: radial-gradient(circle at top left, #020617, #020617);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 100%;
+    }
+
+    thead {
+      background: rgba(15, 23, 42, 0.98);
+    }
+
+    th,
+    td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.9);
+      white-space: nowrap;
+    }
+
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    tbody tr:hover {
+      background: rgba(15, 23, 42, 0.85);
+    }
+
+    .status-pill {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .status-pill span.dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+    }
+
+    .status-pill.todo {
+      background: rgba(15, 23, 42, 0.9);
+      color: var(--muted);
+      border: 1px dashed rgba(148, 163, 184, 0.6);
+    }
+
+    .status-pill.todo span.dot {
+      background: rgba(148, 163, 184, 1);
+    }
+
+    .status-pill.done {
+      background: rgba(22, 163, 74, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(34, 197, 94, 0.8);
+    }
+
+    .status-pill.done span.dot {
+      background: var(--accent);
+    }
+
+    .note-input {
+      width: 180px;
+      max-width: 100%;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 11px;
+      outline: none;
+    }
+
+    .edit-input {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(148,163,184,0.35);
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .action-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .add-task-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .add-task-row input {
+      flex: 1;
+      min-width: 200px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      background: #020617;
+      color: #e5e7eb;
+      outline: none;
+    }
+
+    @media (max-width: 600px) {
+      .add-task-row {
+        flex-direction: column;
+      }
+      .add-task-row button {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+
+    /* Calendar */
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+      font-size: 11px;
+    }
+
+    .calendar-day-header {
+      text-align: center;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 4px 0;
+    }
+
+    .calendar-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      border: 1px solid rgba(30, 64, 175, 0.5);
+      background: radial-gradient(circle at top, #020617, #020617);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
+      color: var(--muted);
+    }
+
+    .calendar-cell.today {
+      border-color: rgba(56, 189, 248, 0.85);
+    }
+
+    .calendar-cell.clickable {
+      cursor: pointer;
+      position: relative;
+    }
+
+    .calendar-cell.completed {
+      background: radial-gradient(circle at top, rgba(34, 197, 94, 0.2), #020617);
+      border-color: rgba(34, 197, 94, 0.9);
+      color: #bbf7d0;
+    }
+
+    .calendar-cell span.dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 1);
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+    }
+
+    .calendar-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .calendar-meta strong {
+      color: #e5e7eb;
+    }
+
+    .calendar-notes {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #e5e7eb;
+      max-height: 72px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">T</div>
+        <div class="brand-meta">
+          <span>TaskFlow</span>
+          <span>Automation dashboard</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="nav-section-title">Main</div>
+        <ul class="nav-list">
+          <li class="nav-item active">
+            <span class="icon">📊</span>
+            <span>Overview</span>
+          </li>
+          <li class="nav-item">
+            <span class="icon">✅</span>
+            <span>My tasks</span>
+          </li>
+          <li class="nav-item">
+            <span class="icon">⚙️</span>
+            <span>Automation rules</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <strong>Daily reset</strong>
+        <span>Progress resets every day at 12:00 AM.</span>
+        <span class="tag-pill">
+          <span>🕒</span> Local time
+        </span>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="main-header">
+        <div class="main-title-block">
+          <h1>Automation & Progress</h1>
+          <p>Add tasks, mark them complete, and see progress in real time.</p>
+        </div>
+        <div class="main-actions">
+          <button class="btn btn-primary" type="button" onclick="handleAddTaskFromInput()">
+            ＋ Add task
+          </button>
+        </div>
+      </header>
+
+      <!-- Stats (includes streak) -->
+      <section class="stats-row">
+        <article class="stat-card">
+          <span class="stat-label">Total tasks</span>
+          <div class="stat-main">
+            <strong id="stat-total">0</strong>
+            <span class="trend-pill" id="stat-automation-label">Manual 100%</span>
+          </div>
+          <p class="stat-sub">All tasks added for today.</p>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Completed</span>
+          <div class="stat-main">
+            <strong id="stat-done">0</strong>
+            <span class="trend-pill" id="stat-done-rate">0% done</span>
+          </div>
+          <p class="stat-sub">Tasks marked as done.</p>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Pending</span>
+          <div class="stat-main">
+            <strong id="stat-in-progress">0</strong>
+            <span class="trend-pill negative" id="stat-pending">0 pending</span>
+          </div>
+          <p class="stat-sub">Remaining tasks for today.</p>
+        </article>
+
+        <article class="stat-card">
+          <span class="stat-label">Working streak</span>
+          <div class="stat-main">
+            <strong id="streak-count">0</strong>
+            <span class="trend-pill" id="streak-label">days in a row</span>
+          </div>
+          <p class="stat-sub">
+            Click “Update streak” once per day after completing at least one task.
+          </p>
+          <button class="btn btn-ghost btn-small" type="button" onclick="updateStreakForToday()">
+            🔥 Update streak for today
+          </button>
+        </article>
+      </section>
+
+      <!-- Charts + table + calendar -->
+      <section class="content-grid">
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Progress by status</div>
+              <div class="panel-subtitle">To do vs done for today.</div>
+            </div>
+            <span class="chip">Bar chart</span>
+          </div>
+          <canvas id="statusChart"></canvas>
+        </article>
+
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Completion ratio</div>
+              <div class="panel-subtitle">How much of today is complete.</div>
+            </div>
+            <span class="chip">Doughnut</span>
+          </div>
+          <canvas id="completionChart"></canvas>
+        </article>
+
+        <article class="panel" style="grid-column: 1 / -1;">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Task list</div>
+              <div class="panel-subtitle">
+                Add a task, then add notes and click “Mark complete” when you finish it.
+              </div>
+            </div>
+            <span class="chip">Daily progress</span>
+          </div>
+
+          <!-- Add task input -->
+          <div class="add-task-row">
+            <input
+              id="newTaskInput"
+              type="text"
+              placeholder="Name the task..."
+            />
+            <button class="btn btn-primary" type="button" onclick="handleAddTaskFromInput()">
+              Add task
+            </button>
+          </div>
+
+          <div class="table-wrapper">
+            <table id="taskTable">
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Note</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- rows injected by JS -->
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- Calendar panel -->
+        <article class="panel" style="grid-column: 1 / -1;">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Task calendar</div>
+              <div class="panel-subtitle">
+                Each day shows task completion; click a day to review notes.
+              </div>
+            </div>
+            <span class="chip" id="calendar-month-label">This month</span>
+          </div>
+
+          <div class="calendar-grid" id="calendar-grid">
+            <!-- calendar cells injected by JS -->
+          </div>
+
+          <div class="calendar-meta" id="calendar-meta">
+            Select a day to see notes.
+          </div>
+          <div class="calendar-notes" id="calendar-notes"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "taskflow.simple.v1";
+    const LAST_RESET_KEY = "taskflow.simple.lastReset";
+
+    const STREAK_LENGTH_KEY = "taskflow.streak.length";
+    const STREAK_LAST_DAY_KEY = "taskflow.streak.lastDay";
+
+    let tasks = [];
+    let nextId = 1;
+    let statusChart, completionChart;
+
+    function getTodayKey(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function getYesterdayKey() {
+      const now = new Date();
+      now.setDate(now.getDate() - 1);
+      return getTodayKey(now);
+    }
+
+    /* tasks + reset */
+
+    function loadTasks() {
+      const data = localStorage.getItem(STORAGE_KEY);
+      if (data) {
+        const parsed = JSON.parse(data);
+        tasks = (parsed.tasks || []).map(t => ({
+          id: t.id,
+          title: t.title,
+          status: t.status,
+          note: t.note || "",
+          date: t.date || getTodayKey()
+        }));
+        nextId = parsed.nextId || 1;
+      } else {
+        tasks = [];
+        nextId = 1;
+      }
+    }
+
+    function saveTasks() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ tasks, nextId }));
+    }
+
+    function resetIfNewDay() {
+      const today = getTodayKey();
+      const lastReset = localStorage.getItem(LAST_RESET_KEY);
+      if (lastReset && lastReset === today) return;
+
+      // keep tasks, but set today's statuses to todo for new tasks
+      tasks = tasks.map(t => ({
+        ...t,
+        status: t.date === today ? "todo" : t.status
+      }));
+      localStorage.setItem(LAST_RESET_KEY, today);
+      saveTasks();
+    }
+
+    function scheduleMidnightReset() {
+      const now = new Date();
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      const ms = midnight - now;
+      setTimeout(() => {
+        resetIfNewDay();
+        renderTable();
+        renderCharts();
+        renderCalendar();
+        scheduleMidnightReset();
+      }, ms);
+    }
+
+    function addTask(name) {
+      if (!name.trim()) return;
+      tasks.push({
+        id: nextId++,
+        title: name.trim(),
+        status: "todo",
+        note: "",
+        date: getTodayKey()
+      });
+      saveTasks();
+      renderTable();
+      renderCharts();
+      renderCalendar();
+    }
+
+    function completeTask(id) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      task.status = "done";
+      saveTasks();
+      renderTable();
+      renderCharts();
+      renderCalendar();
+    }
+
+    function updateTaskNote(id, value) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      task.note = value;
+      saveTasks();
+      renderCalendar();
+    }
+
+    /* streak logic */
+
+    function loadStreak() {
+      const length = Number(localStorage.getItem(STREAK_LENGTH_KEY) || "0");
+      const lastDay = localStorage.getItem(STREAK_LAST_DAY_KEY) || "";
+      return { length, lastDay };
+    }
+
+    function saveStreak(length, lastDay) {
+      localStorage.setItem(STREAK_LENGTH_KEY, String(length));
+      localStorage.setItem(STREAK_LAST_DAY_KEY, lastDay);
+    }
+
+    function renderStreak() {
+      const { length } = loadStreak();
+      document.getElementById("streak-count").textContent = length;
+      document.getElementById("streak-label").textContent =
+        length === 1 ? "day in a row" : "days in a row";
+    }
+
+    function updateStreakForToday() {
+      const today = getTodayKey();
+      const yesterday = getYesterdayKey();
+
+      const anyDoneToday = tasks.some(t => t.status === "done" && t.date === today);
+      if (!anyDoneToday) {
+        alert("Complete at least one task today before updating your streak.");
+        return;
+      }
+
+      const { length, lastDay } = loadStreak();
+
+      if (lastDay === today) {
+        alert("Streak already updated for today.");
+        return;
+      }
+
+      let newLength = 1;
+      if (lastDay === yesterday) {
+        newLength = length + 1;
+      }
+
+      saveStreak(newLength, today);
+      renderStreak();
+    }
+
+    /* stats + charts */
+
+    function computeStats() {
+      const today = getTodayKey();
+      const todaysTasks = tasks.filter(t => t.date === today);
+      const total = todaysTasks.length;
+      const done = todaysTasks.filter(t => t.status === "done").length;
+      const todo = total - done;
+      const doneRate = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById("stat-total").textContent = total;
+      document.getElementById("stat-done").textContent = done;
+      document.getElementById("stat-done-rate").textContent = `${doneRate}% done`;
+      document.getElementById("stat-in-progress").textContent = 0;
+      document.getElementById("stat-pending").textContent = `${todo} pending`;
+      document.getElementById("stat-automation-label").textContent = "Manual 100%";
+
+      return { total, done, todo };
+    }
+
+    function renderTable() {
+      const today = getTodayKey();
+      const todaysTasks = tasks.filter(t => t.date === today);
+      const tbody = document.querySelector("#taskTable tbody");
+      tbody.innerHTML = "";
+      todaysTasks.forEach(t => {
+        const tr = document.createElement("tr");
+        const isDone = t.status === "done";
+        tr.innerHTML = `
+          <td>${t.title}</td>
+          <td>
+            <input
+              class="note-input"
+              type="text"
+              placeholder="Add note..."
+              value="${t.note.replace(/"/g, "&quot;")}"
+              oninput="handleNoteChange(${t.id}, this.value)"
+            />
+          </td>
+          <td>
+            <span class="status-pill ${isDone ? "done" : "todo"}">
+              <span class="dot"></span>
+              <span>${isDone ? "Done" : "To do"}</span>
+            </span>
+          </td>
+          <td>
+            <button
+              class="btn btn-ghost btn-small"
+              onclick="completeTask(${t.id})"
+              ${isDone ? "disabled" : ""}
+            >
+              ${isDone ? "Completed" : "Mark complete"}
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderCharts() {
+      const { done, todo } = computeStats();
+
+      const ctxStatus = document.getElementById("statusChart").getContext("2d");
+      const ctxCompletion = document.getElementById("completionChart").getContext("2d");
+
+      if (statusChart) statusChart.destroy();
+      if (completionChart) completionChart.destroy();
+
+      statusChart = new Chart(ctxStatus, {
+        type: "bar",
+        data: {
+          labels: ["To do", "Done"],
+          datasets: [
+            {
+              data: [todo, done],
+              backgroundColor: [
+                "rgba(148,163,184,0.4)",
+                "rgba(34,197,94,0.8)"
+              ],
+              borderColor: [
+                "rgba(148,163,184,1)",
+                "rgba(34,197,94,1)"
+              ],
+              borderWidth: 1.5,
+              borderRadius: 8
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: "#9ca3af", font: { size: 11 } } },
+            y: {
+              beginAtZero: true,
+              grace: "25%",
+              grid: { color: "rgba(15,23,42,0.8)" },
+              ticks: { color: "#9ca3af", stepSize: 1 }
+            }
+          }
+        }
+      });
+
+      completionChart = new Chart(ctxCompletion, {
+        type: "doughnut",
+        data: {
+          labels: ["Done", "Remaining"],
+          datasets: [
+            {
+              data: [done, todo],
+              backgroundColor: [
+                "rgba(34,197,94,0.8)",
+                "rgba(15,23,42,0.8)"
+              ],
+              borderColor: ["rgba(34,197,94,1)", "rgba(15,23,42,1)"],
+              borderWidth: 1.5,
+              cutout: "65%"
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+    }
+
+    /* calendar */
+
+    function renderCalendar() {
+      const container = document.getElementById("calendar-grid");
+      const metaEl = document.getElementById("calendar-meta");
+      const notesEl = document.getElementById("calendar-notes");
+      container.innerHTML = "";
+
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth(); // 0-based
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const firstWeekday = firstDay.getDay(); // 0=Sunday
+      const daysInMonth = lastDay.getDate();
+      const monthLabel = firstDay.toLocaleString(undefined, { month: "long", year: "numeric" });
+      document.getElementById("calendar-month-label").textContent = monthLabel;
+
+      const weekdayNames = ["S", "M", "T", "W", "T", "F", "S"];
+      weekdayNames.forEach(d => {
+        const h = document.createElement("div");
+        h.className = "calendar-day-header";
+        h.textContent = d;
+        container.appendChild(h);
+      });
+
+      // empty cells before first day
+      for (let i = 0; i < firstWeekday; i++) {
+        const empty = document.createElement("div");
+        container.appendChild(empty);
+      }
+
+      const completionsByDay = {};
+      const notesByDay = {};
+
+      tasks.forEach(t => {
+        if (t.status === "done") {
+          const key = t.date;
+          completionsByDay[key] = (completionsByDay[key] || 0) + 1;
+          if (t.note) {
+            if (!notesByDay[key]) notesByDay[key] = [];
+            notesByDay[key].push(`• ${t.note}`);
+          }
+        }
+      });
+
+      const todayKey = getTodayKey();
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateObj = new Date(year, month, day);
+        const key = getTodayKey(dateObj);
+        const completeCount = completionsByDay[key] || 0;
+        const hasCompletion = completeCount > 0;
+        const hasNotes = notesByDay[key] && notesByDay[key].length > 0;
+
+        const cell = document.createElement("div");
+        cell.className = "calendar-cell clickable";
+        if (key === todayKey) cell.classList.add("today");
+        if (hasCompletion) cell.classList.add("completed");
+
+        cell.textContent = day;
+        if (hasCompletion) {
+          const dot = document.createElement("span");
+          dot.className = "dot";
+          cell.appendChild(dot);
+        }
+
+        cell.addEventListener("click", () => {
+          if (!hasCompletion && !hasNotes) {
+            metaEl.textContent = `No completed tasks on ${key}.`;
+            notesEl.textContent = "";
+          } else {
+            metaEl.innerHTML = `<strong>${key}</strong> • ${completeCount} task(s) completed.`;
+            notesEl.textContent = hasNotes ? notesByDay[key].join("\n") : "No notes added.";
+          }
+        });
+
+        container.appendChild(cell);
+      }
+
+      metaEl.textContent = "Select a day to see notes.";
+      notesEl.textContent = "";
+    }
+
+    function handleAddTaskFromInput() {
+      const input = document.getElementById("newTaskInput");
+      addTask(input.value);
+      input.value = "";
+      input.focus();
+    }
+
+    function handleNoteChange(id, value) {
+      updateTaskNote(id, value);
+    }
+
+    window.completeTask = completeTask;
+    window.handleAddTaskFromInput = handleAddTaskFromInput;
+    window.handleNoteChange = handleNoteChange;
+    window.updateStreakForToday = updateStreakForToday;
+
+    loadTasks();
+    resetIfNewDay();
+    renderTable();
+    renderCharts();
+    renderStreak();
+    renderCalendar();
+    scheduleMidnightReset();
+  </script>
+</body>
+</html>
